@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Chatbot - Your Website</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .demo-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            text-align: center;
+            color: white;
+            padding: 40px 20px;
+        }
+
+        .demo-content h1 {
+            font-size: 3em;
+            margin-bottom: 20px;
+        }
+
+        .demo-content p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        /* Chatbot Styles */
+        #chatbot-container {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9999;
+        }
+
+        #chat-widget {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            margin-bottom: 16px;
+            width: 384px;
+            max-width: calc(100vw - 48px);
+            display: none;
+            animation: slideUp 0.3s ease;
+        }
+
+        #chat-widget.open {
+            display: block;
+        }
+
+        #chat-widget.minimized .chat-body,
+        #chat-widget.minimized .chat-input {
+            display: none;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: white;
+            padding: 16px;
+            border-radius: 12px 12px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .chat-header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .chat-avatar {
+            width: 40px;
+            height: 40px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .chat-header-text h3 {
+            font-size: 16px;
+            margin-bottom: 2px;
+        }
+
+        .chat-header-text p {
+            font-size: 12px;
+            opacity: 0.9;
+        }
+
+        .chat-header-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .chat-header-buttons button {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .chat-header-buttons button:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .chat-body {
+            height: 400px;
+            overflow-y: auto;
+            padding: 16px;
+            background: #f9fafb;
+        }
+
+        .message {
+            margin-bottom: 16px;
+            display: flex;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            justify-content: flex-end;
+        }
+
+        .message-content {
+            max-width: 80%;
+            padding: 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .message.bot .message-content {
+            background: white;
+            color: #1f2937;
+            border-bottom-left-radius: 4px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .message.user .message-content {
+            background: #2563eb;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 12px;
+            background: white;
+            border-radius: 12px;
+            border-bottom-left-radius: 4px;
+            width: fit-content;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .typing-dot {
+            width: 8px;
+            height: 8px;
+            background: #9ca3af;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite;
+        }
+
+        .typing-dot:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-dot:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes bounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        .chat-input {
+            padding: 16px;
+            border-top: 1px solid #e5e7eb;
+            background: white;
+            border-radius: 0 0 12px 12px;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 8px;
+        }
+
+        .chat-input input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .chat-input input:focus {
+            border-color: #2563eb;
+        }
+
+        .chat-input button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .chat-input button:hover {
+            background: #1d4ed8;
+        }
+
+        .chat-footer {
+            text-align: center;
+            font-size: 11px;
+            color: #6b7280;
+            margin-top: 8px;
+        }
+
+        #chat-button {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(37,99,235,0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            transition: all 0.3s;
+        }
+
+        #chat-button:hover {
+            transform: scale(1.1);
+            background: #1d4ed8;
+        }
+
+        @media (max-width: 640px) {
+            #chat-widget {
+                width: calc(100vw - 32px);
+                bottom: 0;
+                right: 0;
+                left: 0;
+                margin: 0 16px 16px 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Demo Content (Replace with your actual website content) -->
+    <div class="demo-content">
+        <h1>🚀 Your Website Here</h1>
+        <p>This is your website content. The chatbot is in the bottom-right corner!</p>
+        <p style="margin-top: 20px; font-size: 1em;">Click the blue button to start chatting →</p>
+    </div>
+
+    <!-- Chatbot -->
+    <div id="chatbot-container">
+        <div id="chat-widget">
+            <div class="chat-header">
+                <div class="chat-header-left">
+                    <div class="chat-avatar">💬</div>
+                    <div class="chat-header-text">
+                        <h3>AI Assistant</h3>
+                        <p>Online • Replies instantly</p>
+                    </div>
+                </div>
+                <div class="chat-header-buttons">
+                    <button id="minimize-btn" title="Minimize">−</button>
+                    <button id="close-btn" title="Close">×</button>
+                </div>
+            </div>
+
+            <div class="chat-body" id="chat-messages"></div>
+
+            <div class="chat-input">
+                <div class="input-container">
+                    <input type="text" id="user-input" placeholder="Type your message..." />
+                    <button id="send-btn">➤</button>
+                </div>
+                <div class="chat-footer">Powered by AI • Available 24/7</div>
+            </div>
+        </div>
+
+        <button id="chat-button">💬</button>
+    </div>
+
+    <script>
+        // Chatbot Logic
+        const chatWidget = document.getElementById('chat-widget');
+        const chatButton = document.getElementById('chat-button');
+        const closeBtn = document.getElementById('close-btn');
+        const minimizeBtn = document.getElementById('minimize-btn');
+        const chatMessages = document.getElementById('chat-messages');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        let isOpen = false;
+        let isMinimized = false;
+
+        // Predefined patterns
+        const patterns = {
+            greetings: {
+                keywords: ['hello', 'hi', 'hey', 'greetings', 'good morning', 'good afternoon'],
+                responses: [
+                    'Hello! How can I assist you today?',
+                    'Hi there! What can I help you with?',
+                    'Greetings! I\'m here to help. What do you need?'
+                ]
+            },
+            pricing: {
+                keywords: ['price', 'cost', 'how much', 'pricing', 'payment', 'fee'],
+                responses: [
+                    'Our pricing varies based on your needs. We offer:\n- Basic Plan: $29/month\n- Pro Plan: $79/month\n- Enterprise: Custom pricing\n\nWould you like details on any specific plan?'
+                ]
+            },
+            products: {
+                keywords: ['product', 'service', 'what do you offer', 'features'],
+                responses: [
+                    'We offer comprehensive solutions including:\n- Cloud hosting services\n- AI-powered analytics\n- 24/7 customer support\n- Custom integrations\n\nWhich area interests you most?'
+                ]
+            },
+            support: {
+                keywords: ['help', 'support', 'problem', 'issue', 'not working', 'error'],
+                responses: [
+                    'I\'m here to help! Can you describe the issue you\'re experiencing? You can also reach our support team at support@example.com or call 1-800-SUPPORT.'
+                ]
+            },
+            contact: {
+                keywords: ['contact', 'reach', 'email', 'phone', 'talk to human'],
+                responses: [
+                    'You can reach us at:\n📧 Email: contact@example.com\n📞 Phone: 1-800-555-0123\n🕐 Hours: Mon-Fri 9AM-6PM EST\n\nWould you like me to connect you with a human agent?'
+                ]
+            },
+            hours: {
+                keywords: ['hours', 'open', 'available', 'when', 'schedule'],
+                responses: [
+                    'We\'re available:\n- Chat support: 24/7\n- Phone support: Mon-Fri 9AM-6PM EST\n- Email support: Responses within 24 hours\n\nHow else can I help?'
+                ]
+            },
+            demo: {
+                keywords: ['demo', 'trial', 'test', 'try'],
+                responses: [
+                    'Great! We offer a 14-day free trial with full access to all features. Would you like me to help you sign up?'
+                ]
+            },
+            thanks: {
+                keywords: ['thank', 'thanks', 'appreciate'],
+                responses: [
+                    'You\'re welcome! Is there anything else I can help you with?',
+                    'Happy to help! Let me know if you need anything else.'
+                ]
+            },
+            goodbye: {
+                keywords: ['bye', 'goodbye', 'see you', 'exit'],
+                responses: [
+                    'Goodbye! Feel free to reach out anytime you need assistance.',
+                    'Thanks for chatting! Have a great day!'
+                ]
+            }
+        };
+
+        // Initialize chat
+        addMessage('bot', 'Hello! I\'m your AI assistant. How can I help you today?');
+
+        // Event Listeners
+        chatButton.addEventListener('click', toggleChat);
+        closeBtn.addEventListener('click', toggleChat);
+        minimizeBtn.addEventListener('click', toggleMinimize);
+        sendBtn.addEventListener('click', sendMessage);
+        userInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        function toggleChat() {
+            isOpen = !isOpen;
+            chatWidget.classList.toggle('open', isOpen);
+            if (isOpen) {
+                userInput.focus();
+                isMinimized = false;
+                chatWidget.classList.remove('minimized');
+            }
+        }
+
+        function toggleMinimize() {
+            isMinimized = !isMinimized;
+            chatWidget.classList.toggle('minimized', isMinimized);
+        }
+
+        function addMessage(type, text) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.textContent = text;
+            
+            messageDiv.appendChild(contentDiv);
+            chatMessages.appendChild(messageDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function showTyping() {
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'message bot';
+            typingDiv.id = 'typing-indicator';
+            
+            const indicator = document.createElement('div');
+            indicator.className = 'typing-indicator';
+            indicator.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+            
+            typingDiv.appendChild(indicator);
+            chatMessages.appendChild(typingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function hideTyping() {
+            const typing = document.getElementById('typing-indicator');
+            if (typing) typing.remove();
+        }
+
+        function matchPattern(input) {
+            const lowerInput = input.toLowerCase();
+            
+            for (const [category, data] of Object.entries(patterns)) {
+                for (const keyword of data.keywords) {
+                    if (lowerInput.includes(keyword)) {
+                        const responses = data.responses;
+                        return responses[Math.floor(Math.random() * responses.length)];
+                    }
+                }
+            }
+            
+            return null;
+        }
+
+        async function generateAIResponse(input) {
+            const patternResponse = matchPattern(input);
+            if (patternResponse) return patternResponse;
+
+            try {
+                const response = await fetch("https://api.anthropic.com/v1/messages", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        model: "claude-sonnet-4-20250514",
+                        max_tokens: 1000,
+                        system: "You are a helpful customer service chatbot for a tech company. Be concise, friendly, and professional. Keep responses under 100 words. Focus on helping customers with product information, pricing, support, and general inquiries.",
+                        messages: [
+                            { role: "user", content: input }
+                        ],
+                    })
+                });
+
+                const data = await response.json();
+                return data.content[0].text;
+            } catch (error) {
+                return "I apologize, but I'm having trouble processing that right now. Could you rephrase your question or contact our support team at support@example.com?";
+            }
+        }
+
+        async function sendMessage() {
+            const message = userInput.value.trim();
+            if (!message) return;
+
+            addMessage('user', message);
+            userInput.value = '';
+
+            showTyping();
+            await new Promise(resolve => setTimeout(resolve, 800));
+
+            const response = await generateAIResponse(message);
+            
+            hideTyping();
+            addMessage('bot', response);
+        }
+    </script>
+</body>
+</html>
